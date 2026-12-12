@@ -1,0 +1,12 @@
+/*
+ * Copyright (c) 2026 Signal Slot Inc.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * The AM62P and the J722S share their MCU domain and the common part of
+ * their MAIN domain, so the MCU R5F of the AM62P sees the same peripherals
+ * at the same addresses and on the same VIM lines as the one of the J722S.
+ */
+#include "j722s_mcu_r5.dtsi"

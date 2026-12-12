@@ -1,0 +1,16 @@
+# Copyright (c) 2026 Signal Slot Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_SERIES_AM62PX
+	bool
+	select SOC_FAMILY_TI_K3
+
+config SOC_SERIES_AM62PX_R5
+	bool
+	select SOC_SERIES_AM62PX
+	help
+	  Enable support for AM62PX R5 Series.
+
+config SOC_AM62P54_MCU_R5F0_0
+	bool
+	select SOC_SERIES_AM62PX_R5
