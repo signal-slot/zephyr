@@ -1,0 +1,69 @@
+/*
+ * Copyright (c) 2026 Signal Slot Inc.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+
+#include <ti/am62p_mcu_r5.dtsi>
+#include "verdin_am62p_am62p54_mcu_r5f0_0-pinctrl.dtsi"
+#include <freq.h>
+
+/ {
+	model = "Toradex Verdin AM62P MCU R5F";
+	compatible = "toradex,verdin-am62p", "ti,am62p5";
+
+	chosen {
+		zephyr,sram = &ddr1;
+		zephyr,console = &mcu_uart0;
+		zephyr,shell-uart = &mcu_uart0;
+		zephyr,ipc = &ipc0;
+		zephyr,ipc_shm = &ddr0;
+	};
+
+	aliases {
+		watchdog0 = &mcu_rti0;
+	};
+
+	cpus {
+		cpu@0 {
+			status = "okay";
+		};
+	};
+
+	ipc0: ipc {
+		compatible = "zephyr,mbox-ipm";
+		mboxes = <&main_mbox1 0>, <&main_mbox1 1>;
+		mbox-names = "tx", "rx";
+	};
+
+	ddr0: memory@9b800000 {
+		compatible = "mmio-sram";
+		reg = <0x9b800000 DT_SIZE_M(1)>;
+	};
+
+	rsc_table: memory@9b900000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x9b900000 DT_SIZE_K(4)>;
+		zephyr,memory-region = "RSC_TABLE";
+	};
+
+	ddr1: memory@9b901000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x9b901000 (DT_SIZE_M(15) - DT_SIZE_K(4))>;
+		zephyr,memory-region = "DRAM";
+	};
+};
+
+/* Verdin UART_4 */
+&mcu_uart0 {
+	pinctrl-0 = <&mcu_uart0_rx_default &mcu_uart0_tx_default>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "okay";
+};
+
+&mcu_rti0 {
+	status = "okay";
+};

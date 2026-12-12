@@ -1,0 +1,5 @@
+# Copyright (c) 2026 Signal Slot Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_VERDIN_AM62P
+	select SOC_AM62P54_MCU_R5F0_0 if BOARD_VERDIN_AM62P_AM62P54_MCU_R5F0_0
