@@ -1,0 +1,6 @@
+board:
+  name: verdin_am62p
+  full_name: Verdin AM62P
+  vendor: toradex
+  socs:
+  - name: am62p54
