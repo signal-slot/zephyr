@@ -10,3 +10,12 @@
  * at the same addresses and on the same VIM lines as the one of the J722S.
  */
 #include "j722s_mcu_r5.dtsi"
+
+/*
+ * Secure proxy threads of the TISCI host MCU_0_R5_0. The response thread's
+ * event is not routed to this core's VIM, so the thread is polled.
+ */
+&dmsc {
+	mboxes = <&secure_proxy_main 18>, <&secure_proxy_main 19>;
+	ti,host-id = <30>;
+};
