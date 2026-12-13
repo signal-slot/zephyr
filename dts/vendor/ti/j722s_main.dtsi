@@ -370,4 +370,20 @@
 		num-locks = <256>;
 		status = "disabled";
 	};
+
+	dmsc: system-controller@44043000 {
+		compatible = "ti,k2g-sci";
+		reg = <0x44043000 0xfe0>;
+		mbox-names = "rx", "tx";
+		reg-names = "debug_messages";
+		status = "disabled";
+	};
+
+	secure_proxy_main: mailbox0@4d000000 {
+		compatible = "ti,secure-proxy";
+		reg = <0x4d000000 0x80000>, <0x4a600000 0x80000>, <0x4a400000 0x80000>;
+		reg-names = "target_data", "rt", "scfg";
+		#mbox-cells = <1>;
+		status = "disabled";
+	};
 };
