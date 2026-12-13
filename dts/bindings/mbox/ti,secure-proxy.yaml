@@ -1,7 +1,13 @@
 # Copyright 2025 Texas Instruments Incorporated.
 # SPDX-License-Identifier: Apache-2.0
 
-description: TI Secure Proxy MAILBOX
+description: |
+  TI Secure Proxy MAILBOX
+
+  The receive thread of channel N takes its interrupt from the entry of
+  interrupts named "rx_N". A receive thread without such an entry is polled
+  while its channel is enabled (CONFIG_MBOX_TI_SECURE_PROXY_POLL_INTERVAL_MS),
+  for cores that have no interrupt line for it.
 
 compatible: "ti,secure-proxy"
 
@@ -9,12 +15,6 @@ include: base.yaml
 
 properties:
   reg:
-    required: true
-
-  interrupts:
-    required: true
-
-  interrupt-names:
     required: true
 
 mbox-cells:

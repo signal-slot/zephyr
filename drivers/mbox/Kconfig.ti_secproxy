@@ -7,3 +7,14 @@ config MBOX_TI_SECURE_PROXY
 	depends on DT_HAS_TI_SECURE_PROXY_ENABLED
 	help
 	  Driver for TI Secure Proxy Mailbox.
+
+config MBOX_TI_SECURE_PROXY_POLL_INTERVAL_MS
+	int "Poll interval of receive threads without an interrupt"
+	default 1
+	range 1 1000
+	depends on MBOX_TI_SECURE_PROXY
+	help
+	  A receive thread whose interrupt is not given in the devicetree is
+	  polled while its channel is enabled, at this interval in
+	  milliseconds. Some cores have no interrupt line for their secure
+	  proxy receive threads.

@@ -73,6 +73,9 @@ struct secproxy_mailbox_data {
 	DEVICE_MMIO_NAMED_RAM(rt);
 	DEVICE_MMIO_NAMED_RAM(scfg);
 	struct k_spinlock lock;
+	/* Enabled receive channels that have no interrupt and are polled */
+	uint32_t polled_channels;
+	struct k_timer poll_timer;
 };
 
 struct secproxy_mailbox_config {
@@ -181,6 +184,34 @@ static void secproxy_mailbox_isr(const struct device *dev, uint32_t channel)
 	rx_data->seq = GET_MSG_SEQ(buf);
 	if (data->cb[channel]) {
 		data->cb[channel](dev, channel, data->user_data[channel], NULL);
+	}
+}
+
+static uint32_t secproxy_mailbox_rx_count(const struct device *dev, uint32_t channel)
+{
+	mem_addr_t rt = SEC_PROXY_THREAD(DEV_RT(dev), channel);
+
+	return FIELD_GET(RT_THREAD_STATUS_CUR_CNT_MASK, sys_read32(rt + RT_THREAD_STATUS));
+}
+
+/*
+ * Receive threads without an interrupt line are polled from a kernel timer.
+ * The timer runs in interrupt context, so a polled message reaches the
+ * channel's callback in the same context as one signalled by an interrupt.
+ */
+static void secproxy_mailbox_poll(struct k_timer *timer)
+{
+	const struct device *dev = k_timer_user_data_get(timer);
+	struct secproxy_mailbox_data *data = DEV_DATA(dev);
+	uint32_t channels = data->polled_channels;
+
+	while (channels != 0U) {
+		uint32_t channel = find_lsb_set(channels) - 1U;
+
+		channels &= ~BIT(channel);
+		for (uint32_t n = secproxy_mailbox_rx_count(dev, channel); n > 0U; n--) {
+			secproxy_mailbox_isr(dev, channel);
+		}
 	}
 }
 
@@ -324,19 +355,35 @@ static int secproxy_mailbox_set_enabled(const struct device *dev, uint32_t chann
 		return -EALREADY;
 	}
 
-	if (cfg->interrupts[channel] < 0) {
-		LOG_ERR("No interrupt configured for channel %d", channel);
-		return -EINVAL;
-	}
-
 	key = k_spin_lock(&data->lock);
 	data->channel_enable[channel] = enable;
 
 	if (enable) {
 		secproxy_mailbox_flush_thread(dev, channel);
-		irq_enable(cfg->interrupts[channel]);
+	}
+
+	if (cfg->interrupts[channel] >= 0) {
+		if (enable) {
+			irq_enable(cfg->interrupts[channel]);
+		} else {
+			irq_disable(cfg->interrupts[channel]);
+		}
 	} else {
-		irq_disable(cfg->interrupts[channel]);
+		uint32_t polled = data->polled_channels;
+
+		if (enable) {
+			data->polled_channels |= BIT(channel);
+		} else {
+			data->polled_channels &= ~BIT(channel);
+		}
+
+		if ((polled == 0U) && (data->polled_channels != 0U)) {
+			k_timer_start(&data->poll_timer,
+				      K_MSEC(CONFIG_MBOX_TI_SECURE_PROXY_POLL_INTERVAL_MS),
+				      K_MSEC(CONFIG_MBOX_TI_SECURE_PROXY_POLL_INTERVAL_MS));
+		} else if ((polled != 0U) && (data->polled_channels == 0U)) {
+			k_timer_stop(&data->poll_timer);
+		}
 	}
 
 	k_spin_unlock(&data->lock, key);
@@ -392,6 +439,10 @@ static DEVICE_API(mbox, secproxy_mailbox_driver_api) = {
 			 SECPROXY_IRQ_OR_INVALID, (,), idx) }};                              \
 	static int secproxy_mailbox_##idx##_init(const struct device *dev)                        \
 	{                                                                                         \
+		struct secproxy_mailbox_data *data = DEV_DATA(dev);                               \
+                                                                                                  \
+		k_timer_init(&data->poll_timer, secproxy_mailbox_poll, NULL);                     \
+		k_timer_user_data_set(&data->poll_timer, (void *)dev);                            \
 		DEVICE_MMIO_NAMED_MAP(dev, target_data, K_MEM_CACHE_NONE);                        \
 		DEVICE_MMIO_NAMED_MAP(dev, rt, K_MEM_CACHE_NONE);                                 \
 		DEVICE_MMIO_NAMED_MAP(dev, scfg, K_MEM_CACHE_NONE);                               \
