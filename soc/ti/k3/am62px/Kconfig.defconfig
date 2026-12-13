@@ -7,7 +7,7 @@ config KERNEL_ENTRY
 	default "_vector_table" if SOC_SERIES_AM62PX_R5
 
 config NUM_IRQS
-	default 512 if SOC_SERIES_AM62PX_R5
+	default 256 if SOC_SERIES_AM62PX_R5
 
 configdefault UART_NS16550_TI_K3
 	default y if SOC_SERIES_AM62PX_R5
